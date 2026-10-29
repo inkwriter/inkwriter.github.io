@@ -21,7 +21,18 @@ export function bindGtAnalysis(root, caseData, { onChange } = {}) {
   root.querySelectorAll('[data-gt-field]').forEach(input => input.addEventListener('input', () => {
     caseData.evidence[input.dataset.gtField] = input.value;
     caseData.updatedAt = new Date().toISOString();
-    onChange?.({ rerender: true });
+    // Only refresh the insight and sidebars; rebuilding the form on each keystroke
+    // destroys the active input, which makes users re-focus after every digit.
+    const insight = calculateGtInsight(caseData.evidence);
+    const insightBox = root.querySelector('.gt-insight');
+    if (insightBox) {
+      insightBox.classList.toggle('strong', insight.strong);
+      const title = insightBox.querySelector('h3');
+      const details = insightBox.querySelector('p');
+      if (title) title.textContent = insight.title;
+      if (details) details.textContent = insight.text;
+    }
+    onChange?.();
   }));
   const shotInput = root.querySelector('.gt-shot-input');
   if (shotInput) shotInput.addEventListener('change', async e => { await addScreenshots(caseData,'gt',e.target.files); onChange?.({rerender:true}); });
