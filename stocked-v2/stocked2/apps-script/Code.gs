@@ -3,12 +3,12 @@
  * Stocked — Google Apps Script backend (Code.gs)
  * ============================================================
  * Paste this into Extensions → Apps Script inside your Google
- * Sheet, run setupSheet() once, then deploy as a Web App.
+ * Sheet. Existing Sheet: do NOT rerun setupSheet(). See INSTALL.html.
  * See README.md for the full walkthrough.
  *
  * Endpoints:
- *   GET  ?action=getAll&token=...   → all tabs as JSON
- *   POST { token, action, payload } → one mutation, logged
+ *   GET: disabled. Never put keys in a URL.
+ *   POST { token, action, payload }: authenticated reads and writes
  *
  * Upgrades run by themselves on the first request after you deploy:
  *   v3 — "Barcodes" column on Inventory + new "Aliases" tab
@@ -18,33 +18,39 @@
  * ============================================================
  */
 
-const SCHEMA_VERSION = "4";
+const SCHEMA_VERSION = "5";
 
 // ---------- Tab definitions (single source of truth) ----------
 
 const TABS = {
-  Inventory: ["Item ID","Item Name","Category","Location","Quantity","Unit","Min Quantity","Expiration Date","Store Section","Staple","Default Location","Notes","Last Updated","Status","Barcodes","Shelf Life Days","Conversions"],
+  Inventory: ["Item ID","Item Name","Category","Location","Quantity","Unit","Min Quantity","Expiration Date","Store Section","Staple","Default Location","Notes","Last Updated","Status","Barcodes","Shelf Life Days","Conversions","Opened Date","Frozen On","Thawed On","Unit Cost","Date Kind"],
   Locations: ["Location ID","Location Name","Zone","Sort Order","Status"],
   Categories: ["Category ID","Category Name","Type","Default Store Section","Status"],
-  Recipes: ["Recipe ID","Recipe Name","Description","Servings","Meal Type","Tags","Instructions","Notes","Times Cooked","Status"],
+  Recipes: ["Recipe ID","Recipe Name","Description","Servings","Meal Type","Tags","Instructions","Notes","Times Cooked","Status","Prep Minutes","Cook Minutes","Difficulty"],
   RecipeIngredients: ["Recipe ID","Ingredient Name","Linked Item ID","Quantity","Unit","Optional","Substitution Notes","Store Section"],
   ShoppingList: ["Line ID","Item Name","Linked Item ID","Quantity to Buy","Unit","Category","Store Section","What It's For","Source Type","Status","Date Added","Notes"],
   MealPlan: ["Week Of","Day","Meal Slot","Recipe ID","Notes","Status"],
   Settings: ["Key","Value"],
   ChangeLog: ["Timestamp","Action","Target","Old Value","New Value","Source"],
   Aliases: ["Alias","Item ID","Date Added","Source"],
+  Leftovers: ["Leftover ID","Name","Recipe ID","Portions","Cooked On","Best By","Location","Notes","Status"],
+  WasteLog: ["Waste ID","Date","Item ID","Item Name","Quantity","Unit","Reason","Estimated Cost","Notes","Status"],
+  InventoryAudits: ["Audit ID","Date","Item ID","Expected Qty","Counted Qty","Difference"],
 };
 
 // camelCase keys used in JSON, mapped per tab in header order
 const KEYS = {
-  Inventory: ["itemId","itemName","category","location","quantity","unit","minQuantity","expirationDate","storeSection","staple","defaultLocation","notes","lastUpdated","status","barcodes","shelfLifeDays","conversions"],
+  Inventory: ["itemId","itemName","category","location","quantity","unit","minQuantity","expirationDate","storeSection","staple","defaultLocation","notes","lastUpdated","status","barcodes","shelfLifeDays","conversions","openedDate","frozenOn","thawedOn","unitCost","dateKind"],
   Locations: ["locationId","locationName","zone","sortOrder","status"],
   Categories: ["categoryId","categoryName","type","defaultStoreSection","status"],
-  Recipes: ["recipeId","recipeName","description","servings","mealType","tags","instructions","notes","timesCooked","status"],
+  Recipes: ["recipeId","recipeName","description","servings","mealType","tags","instructions","notes","timesCooked","status","prepMinutes","cookMinutes","difficulty"],
   RecipeIngredients: ["recipeId","ingredientName","linkedItemId","quantity","unit","optional","substitutionNotes","storeSection"],
   ShoppingList: ["lineId","itemName","linkedItemId","quantityToBuy","unit","category","storeSection","whatFor","sourceType","status","dateAdded","notes"],
   MealPlan: ["weekOf","day","mealSlot","recipeId","notes","status"],
   Aliases: ["alias","itemId","dateAdded","source"],
+  Leftovers: ["leftoverId","name","recipeId","portions","cookedOn","bestBy","location","notes","status"],
+  WasteLog: ["wasteId","date","itemId","itemName","quantity","unit","reason","estimatedCost","notes","status"],
+  InventoryAudits: ["auditId","date","itemId","expectedQty","countedQty","difference"],
 };
 
 // ---------- One-time setup: builds every tab + sample data ----------
@@ -64,7 +70,7 @@ function setupSheet() {
   const settings = ss.getSheetByName("Settings");
   if (settings.getLastRow() < 2) {
     settings.getRange(2, 1, 5, 2).setValues([
-      ["api_token", "change-me"],
+      ["api_token", ""],
       ["expiring_soon_days", "5"],
       ["store_sections", "Produce,Meat,Dairy,Frozen,Canned,Dry Goods,Spices,Paper Goods,Toiletries,Cleaning,Household,Pharmacy,Other"],
       ["next_item_id", "1"],
@@ -237,51 +243,51 @@ function json(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function checkToken(token, settings) {
-  const expected = (settings || readSettings()).api_token || "";
-  return expected !== "" && token === expected;
+// Stocked key update 2.1.1: no GET reads and no credential in source.
+function stockedKeyConfigured(settings) {
+  const expected = (settings || {}).api_token;
+  // 32 random bytes represented as 64 hexadecimal characters. Length alone
+  // cannot prove entropy: generate with a password manager or secrets.token_hex.
+  return typeof expected === "string" && /^[a-fA-F0-9]{64}$/.test(expected);
 }
 
-// ---------- GET: read everything ----------
+function checkToken(token, settings) {
+  if (!stockedKeyConfigured(settings) || typeof token !== "string" || token.length !== 64) return false;
+  const expected = settings.api_token;
+  let mismatch = 0;
+  for (let i = 0; i < 64; i++) mismatch |= token.charCodeAt(i) ^ expected.charCodeAt(i);
+  return mismatch === 0;
+}
 
+// GET never reads the Sheet, including requests with a key in the URL.
 function doGet(e) {
-  try {
-    const settings = readSettings();
-    if (!checkToken(e.parameter.token, settings)) return json({ error: "Bad token" });
-    if (e.parameter.action !== "getAll") return json({ error: "Unknown action" });
-    if (settings.schema_version !== SCHEMA_VERSION) {
-      const lock = LockService.getScriptLock();
-      lock.waitLock(10000);
-      try { ensureSchemaIfNeeded(); } finally { lock.releaseLock(); }
-    }
-    const inventory = readTab("Inventory");
-    return json({
-      inventory: inventory,
-      aliases: readTab("Aliases"),
-      usage: usageCounts(inventory),
-      locations: readTab("Locations"),
-      categories: readTab("Categories"),
-      recipes: readTab("Recipes"),
-      recipeIngredients: readTab("RecipeIngredients"),
-      shoppingList: readTab("ShoppingList"),
-      mealPlan: readTab("MealPlan"),
-      settings: readSettings(),
-    });
-  } catch (err) {
-    return json({ error: String(err) });
-  }
+  return json({error:"Use authenticated POST requests. Do not put keys in URLs.",code:"METHOD_NOT_ALLOWED"});
 }
 
 // ---------- POST: one mutation per request ----------
 
 function doPost(e) {
-  // A document lock prevents two phones writing at the same instant.
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  let lock = null, acquired = false;
   try {
-    const body = JSON.parse(e.postData.contents);
-    const settings = readSettings();
-    if (!checkToken(body.token, settings)) return json({ error: "Bad token" });
+    let body;
+    try { body = JSON.parse(e && e.postData && e.postData.contents || ""); }
+    catch (_) { return json({error:"Invalid JSON request",code:"BAD_REQUEST"}); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        typeof body.action !== "string" || !body.action || body.action.length > 80 ||
+        (body.payload !== undefined && (!body.payload || typeof body.payload !== "object" || Array.isArray(body.payload))))
+      return json({error:"Invalid request",code:"BAD_REQUEST"});
+    let settings = readSettings();
+    if (!stockedKeyConfigured(settings))
+      return json({error:"Set api_token in the private Sheet Settings tab to a new 64-character random hexadecimal key.",code:"ACCESS_NOT_CONFIGURED"});
+    if (!checkToken(body.token, settings))
+      return json({error:"Key rejected",code:"AUTH_REQUIRED"});
+    // Only authenticated requests may acquire the write/migration lock.
+    lock = LockService.getScriptLock();
+    lock.waitLock(10000); acquired = true;
+    // Re-read after waiting, so a rotation does not use stale authorization.
+    settings = readSettings();
+    if (!checkToken(body.token, settings))
+      return json({error:"Key rejected",code:"AUTH_REQUIRED"});
     ensureSchemaIfNeeded(settings);
     const p = body.payload || {};
 
@@ -550,12 +556,13 @@ function doPost(e) {
       }
 
       default:
-        return json({ error: "Unknown action: " + body.action });
+        return json(plusDispatch(body.action, p));
     }
   } catch (err) {
-    return json({ error: String(err) });
+    // Do not echo exceptions, request bodies, or Settings into public responses.
+    return json({error:"The Sheet request failed. Check the backend configuration; do not repeat a write before checking its result.",code:"BACKEND_ERROR"});
   } finally {
-    lock.releaseLock();
+    if (acquired) lock.releaseLock();
   }
 }
 

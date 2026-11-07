@@ -1,19 +1,19 @@
 // ============================================================
 // Stocked — configuration
-// This is the ONLY file you need to edit to go live.
+// Public frontend settings only. Deploy BOTH Apps Script files separately.
 // ============================================================
 
-// 1. Deploy apps-script/Code.gs as a Web App (see README).
+// 1. Deploy apps-script/Code.gs AND Plus.gs as a Web App (see INSTALL.html).
 // 2. Paste the deployment URL below.
 // 3. Set DEMO_MODE to false.
 
 const CONFIG = {
   // Apps Script web app URL, e.g.
-  // "https://script.google.com/macros/s/AKfycb.../exec"
-  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzNWP7douzL7z9N2ok7XSvfjiXNXk2m2oWwljf9pQ8wVVFFNm08czNo6nX2NLk3Xskz/exec",
+  // "https://script.google.com/macros/s/AKfycbwUqHBG02W8YPSzoOrmYTYdSe_WXyMcKEgoLqJ0zetTG9YFp6opYnCrawUxIp48MiJ7/exec"
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwUqHBG02W8YPSzoOrmYTYdSe_WXyMcKEgoLqJ0zetTG9YFp6opYnCrawUxIp48MiJ7/exec",
 
-  // Must match the api_token value in your sheet's Settings tab.
-  API_TOKEN: "stk-9kQ2mVxP7nRfL4tZjW8hYcB3sD6nKqA1",
+  // LEAVE BLANK. Enter the private key in the app prompt, never in this file.
+  API_TOKEN: "",
 
   // true  = runs entirely in the browser with sample data (no Sheet needed)
   // false = reads/writes your Google Sheet through the Apps Script API

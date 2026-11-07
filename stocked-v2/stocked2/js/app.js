@@ -445,7 +445,7 @@ function expiringSoon() {
   const cutoffISO = cutoff.toISOString().slice(0, 10);
   return state.data.inventory.filter((it) =>
     it.status === "active" && it.expirationDate && Number(it.quantity) > 0 &&
-    it.expirationDate <= cutoffISO
+    it.expirationDate >= localISO(new Date()) && it.expirationDate <= cutoffISO
   );
 }
 
@@ -1838,7 +1838,7 @@ async function reload() {
    8. INIT
    ------------------------------------------------------------ */
 
-async function init() {
+async function init(initialData) {
   $$(".tab").forEach((t) => t.addEventListener("click", () => switchView(t.dataset.view)));
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalOverlay").addEventListener("click", (e) => { if (e.target.id === "modalOverlay") closeModal(); });
@@ -1884,7 +1884,7 @@ async function init() {
 
   const dot = $("#syncDot"), label = $("#syncLabel");
   try {
-    state.data = await apiGetAll();
+    state.data = initialData || await apiGetAll();
     if (CONFIG.DEMO_MODE) {
       label.textContent = "Demo mode";
     } else {
@@ -1895,8 +1895,8 @@ async function init() {
   } catch (e) {
     dot.classList.add("error");
     label.textContent = "Connection error";
-    $("#inventoryGroups").innerHTML = `<div class="empty-state">Couldn't reach the Sheet.<br>Check SCRIPT_URL and API_TOKEN in js/config.js, then refresh.<br><small>${esc(e.message)}</small></div>`;
+    $("#inventoryGroups").innerHTML = `<div class="empty-state">Couldn't reach the Sheet.<br>Check your Google Apps Script deployment and household key, then refresh.<br><small>${esc(e.message)}</small></div>`;
   }
 }
 
-init();
+// Startup moved to js/v21/stocked-start.js
