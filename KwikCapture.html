@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>KwikCapture 3.0 — Portable Local Recorder</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;--bg:#0a1322;--card:#17243a;--line:#344965;--ink:#f2f6ff;--muted:#b5c6df;--blue:#76b7ff;--green:#86e8be;--yellow:#ffcf82;--red:#ff949b}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#213753,var(--bg) 53%);margin:0;padding:22px 15px 60px;color:var(--ink)}main{max-width:1100px;margin:auto}
+header{display:flex;align-items:center;gap:16px;margin-bottom:18px}.logo{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#2f83e9,#154983);font-size:1.55rem}
+h1{font-size:clamp(1.7rem,3vw,2.35rem);margin:0;letter-spacing:-.035em}h2{font-size:1.14rem;margin:0 0 12px}h3{font-size:1rem;margin:0 0 10px}p,li{line-height:1.5}.sub{margin:6px 0;color:var(--muted)}.small{font-size:.86rem}.tiny{font-size:.77rem}.muted{color:var(--muted)}.hidden{display:none!important}
+.pill{font-size:.7rem;letter-spacing:.03em;background:#294362;border-radius:40px;padding:5px 9px;vertical-align:middle;color:#def0ff}.panel{background:rgba(23,36,58,.98);border:1px solid var(--line);border-radius:16px;padding:20px;margin:15px 0;box-shadow:0 8px 30px #0002}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between{justify-content:space-between}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px}.field>label,label.heading{font-weight:660;font-size:.88rem}label.choice{font-size:.91rem;display:flex;align-items:center;gap:9px;cursor:pointer}input:not([type=checkbox]):not([type=radio]),select{min-width:0;max-width:100%;background:#0d1a2b;color:var(--ink);border:1px solid #657b9b;border-radius:9px;padding:9px 10px;font:inherit;width:100%}input[type=checkbox],input[type=radio]{accent-color:#76b7ff}
+button{font:600 .91rem system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 13px;cursor:pointer;color:#fff;border:1px solid #637d9d;border-radius:10px;background:#304562}button:hover:not(:disabled){filter:brightness(1.14)}button:disabled{opacity:.41;cursor:not-allowed}button.primary{background:#2b7cd8;border-color:#56a0f8}button.danger{background:#a73d51;border-color:#c05a6b}button.ghost{background:#172a43}button:focus-visible,input:focus-visible,select:focus-visible,#selectLayer:focus-visible{outline:3px solid #93cbff;outline-offset:2px}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.modepick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mode{background:#102035;padding:13px;border:1px solid #546985;border-radius:11px;cursor:pointer}.mode:has(input:checked){border-color:#76b7ff;box-shadow:inset 0 0 0 1px #76b7ff;background:#193657}.mode strong{font-size:.96rem}.mode .muted{display:block;margin:5px 0 0 23px;font-size:.8rem}
+.note{font-size:.84rem;color:var(--muted)}.alert{padding:12px;border-radius:9px;border:1px solid #78633f;background:#352b1d;color:#ffe1aa;font-size:.87rem}.success{color:var(--green)}.error{color:var(--red)}.st{padding:12px;border-left:4px solid var(--blue);background:#11283f;border-radius:7px;min-height:46px}
+#sourcePanel{margin-top:18px}#sourceFrame{position:relative;width:100%;overflow:hidden;background:#000;border:1px solid #536c88;border-radius:10px;touch-action:none}#sourceVideo{display:block;width:100%;height:auto;background:#050b14}#selectLayer{position:absolute;inset:0;cursor:crosshair;touch-action:none}#cropBox{position:absolute;pointer-events:none;border:2px solid #75d2ff;outline:1px solid #01172b;box-shadow:0 0 0 3000px #06142299,inset 0 0 0 1px #071527}#cropBox:after{content:'OUTPUT AREA';position:absolute;left:5px;top:5px;background:#0a2e44d9;border-radius:4px;padding:3px 5px;color:#d5f4ff;font-size:9px;font-weight:800;letter-spacing:.07em}
+#outputCanvas{display:block;width:100%;max-height:450px;height:auto;object-fit:contain;background:#000;border:1px solid #516b86;border-radius:10px}#previewMeta{margin-top:6px}
+#playback{display:block;width:100%;max-height:440px;background:#000;border-radius:9px}#elapsed{font-size:1.42rem;font-variant-numeric:tabular-nums;font-weight:760}.stats{display:flex;gap:15px;flex-wrap:wrap;align-items:center;margin:12px 0;color:var(--muted)}.recDot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#9aabc0;margin-right:5px}.recDot.live{background:#ff6262;box-shadow:0 0 0 3px #ff62622b}
+.meterBg{height:13px;max-width:330px;border-radius:10px;overflow:hidden;background:#071321;border:1px solid #53647c}.meterFill{height:100%;width:0;background:linear-gradient(90deg,#42b39b,#ffe08b,#ed7075);transition:width .12s}#health{margin:8px 0;padding:11px;background:#0d1d31;border:1px solid #364b65;border-radius:9px;min-height:46px}#health ul{margin:6px 0 0;padding-left:20px}#health li{font-size:.84rem}#health li.bad{color:var(--yellow)}
+.tool{border:1px solid #3a506d;border-radius:10px;padding:13px;background:#132138}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.narrow{max-width:150px}.trimInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:480px}#testLog{white-space:pre-wrap;font: .8rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;background:#071321;border:1px solid #405472;border-radius:8px;padding:12px;max-height:260px;overflow:auto}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}@media(max-width:560px){body{padding:12px 9px 38px}.panel{padding:14px}.grid,.modepick{grid-template-columns:1fr}}
+</style>
+</head><body><main>
+<header><div class="logo" aria-hidden="true">●</div><div><h1>KwikCapture <span class="pill">3.0</span></h1><p class="sub">Clean local recordings · No upload · Single portable HTML file</p></div></header>
+<section class="panel">
+<h2>1. Configure the capture</h2>
+<div class="modepick" role="radiogroup" aria-label="Capture mode">
+<label class="mode"><input type="radio" name="mode" value="full" checked> <strong>Full tab, window, or screen</strong><span class="muted">Simplest option. Original frames when resolution is Source.</span></label>
+<label class="mode"><input type="radio" name="mode" value="region"> <strong>Custom region</strong><span class="muted">Draw a rectangle around the precise picture to save.</span></label>
+</div>
+<div class="grid">
+ <div class="field"><label for="quality">Video bitrate</label><select id="quality"><option value="5000000">High · 5 Mbps</option><option value="2500000" selected>Balanced · 2.5 Mbps</option><option value="1200000">Small · 1.2 Mbps</option></select></div>
+ <div class="field"><label for="resolution">Output resolution</label><select id="resolution"><option value="source" selected>Source size (no upscaling)</option><option value="720">Up to 720p</option><option value="1080">Up to 1080p</option></select></div>
+ <div class="field"><label for="format">Recording format</label><select id="format"><option value="webm" selected>WebM · recommended</option><option value="mp4">MP4 · if browser supports</option></select></div>
+ <div class="field"><label for="delay">Preparation countdown</label><select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option></select></div>
+ <div class="field"><label for="recordingName">Recording name</label><input id="recordingName" maxlength="72" value="KwikCapture" placeholder="Meeting or project"></div>
+ <div class="field"><label for="savingMode">Save method</label><select id="savingMode"><option value="memory" selected>Save at end (memory)</option><option value="disk">Save chunks to disk (recommended for long videos)</option></select></div>
+</div>
+<div class="row"><label class="choice"><input type="checkbox" id="cursorHide"> Request hidden cursor (browser support varies)</label><label class="choice"><input type="checkbox" id="cleanReminder" checked> Remind me to hide playback controls</label></div>
+<div class="buttons"><button class="primary" id="choose">Choose tab, window, or screen</button><button id="chooseFile" class="ghost hidden">Choose output file…</button><span id="fileLabel" class="note"></span></div>
+<p class="note">Select a browser tab and enable <strong>Share tab audio</strong> if you need sound. Cursor-hiding is best-effort; browsers may ignore it. For a clean recording, start playback and move the pointer away before the countdown completes.</p>
+<div id="sourcePanel" class="hidden">
+ <div class="two">
+  <div><div class="row between"><h3>Live source</h3><span id="sourceDims" class="small muted"></span></div><div id="sourceFrame"><video id="sourceVideo" autoplay muted playsinline></video><div id="selectLayer" class="hidden" tabindex="0" aria-label="Drag to select crop region"><div id="cropBox"></div></div></div><p id="dragHelp" class="note">Source ready.</p></div>
+  <div><div class="row between"><h3>Clean output preview</h3><span id="outDims" class="small muted"></span></div><canvas id="outputCanvas" width="960" height="540"></canvas><p id="previewMeta" class="note">This is the picture recorded (scaled for display).</p></div>
+ </div>
+ <div id="cropControls" class="tool hidden" style="margin-top:13px"><div class="controls">
+  <div class="field narrow"><label for="aspect">Region shape</label><select id="aspect"><option value="free">Freeform</option><option value="1.777777778">16:9</option><option value="1.333333333">4:3</option><option value="1">Square</option></select></div>
+  <button id="resetCrop" class="ghost">Reset crop</button><button id="saveCrop" class="ghost">Save region preset</button><button id="loadCrop" class="ghost">Load saved preset</button>
+ </div><p class="note" id="cropDims">Drag to define a crop.</p></div>
+ <div class="tool" style="margin-top:13px"><div class="row between"><div><strong>Automatic black-border detection</strong><p class="note" style="margin:4px 0">Analyzes several frames and suggests a conservative crop. It never applies automatically.</p></div><div class="controls"><button id="analyze" class="ghost">Analyze borders</button><button id="applyBorders" disabled>Apply suggestion</button></div></div><div id="borderInfo" class="small muted">No analysis yet.</div></div>
+ <div class="tool" style="margin-top:13px"><div class="row between"><div><strong>Audio check</strong> <span id="audioInfo" class="note">No audio track</span></div><span id="meterValue" class="note">0%</span></div><div class="meterBg"><div id="audioBar" class="meterFill"></div></div><p id="audioWarning" class="note">Sound levels show here when the selected source shares audio.</p></div>
+</div>
+</section>
+<section class="panel">
+<h2>2. Test, record, and save</h2>
+<div class="buttons"><button id="testSource" disabled>Run 2-second source test</button><button class="primary" id="start" disabled>Start recording</button><button id="pause" disabled>Pause</button><button class="danger" id="stop" disabled>Stop &amp; prepare</button><button id="save" disabled>Save recording</button></div>
+<div class="stats"><span id="elapsed">00:00:00</span><span><span id="stateDot" class="recDot"></span><span id="stateText">Idle</span></span><span id="engine" class="small"></span><span id="sizeStatus" class="small"></span></div>
+<p id="status" class="st" role="status" aria-live="polite">Ready. Choose a source, run a short test, then record.</p>
+<div id="health"><strong>Recording health</strong><ul id="healthList"><li>Choose a source to begin monitoring.</li></ul></div>
+<p class="note">Direct-to-disk uses the browser's local file picker when supported. If unavailable, use Save at end. Direct-to-disk recordings are written progressively; do not close the recorder during capture. No file leaves your device.</p>
+<div id="playbackWrap" class="hidden"><h3>Recording review</h3><video controls playsinline id="playback"></video>
+ <div class="tool" style="margin-top:12px"><h3>Trim the beginning and end</h3><p class="note">Set the portion to keep. The browser exports a new, re-encoded clip in real time; the original remains intact. For long recordings, local FFmpeg is much faster.</p>
+ <div class="trimInputs"><div class="field"><label for="trimFrom">Keep from (seconds)</label><input id="trimFrom" type="number" min="0" step="0.1" value="0"></div><div class="field"><label for="trimTo">Keep until (seconds)</label><input id="trimTo" type="number" min="0.1" step="0.1" value="1"></div></div>
+ <div class="buttons"><button id="previewTrim">Preview selection</button><button id="makeTrim" class="primary">Create trimmed clip</button><button id="saveTrim" disabled>Save trimmed clip</button></div><div class="small muted" id="trimStatus">Review the original recording, then enter trim points.</div>
+ </div>
+ <div id="converterWrap" class="tool" style="margin-top:13px"><h3>MP4 / optional local conversion</h3><p class="note" id="formatMessage">Select MP4 in the settings before recording to use it when supported. Otherwise, save WebM and convert it locally with FFmpeg.</p><div class="buttons"><button id="copyCommand">Copy FFmpeg MP4 command</button><button id="downloadBat">Download Windows conversion .bat</button></div><p class="note">FFmpeg must be installed separately. The conversion runs locally and does not upload video. The .bat file is optional; its source is plain text.</p></div>
+</div>
+</section>
+<section class="panel">
+<div class="row between"><div><h2>3. Built-in regression tests</h2><p class="note" style="margin:0">Records short synthetic video and audio locally to test encoder, crop, countdown, pause/resume, and saving logic without selecting your screen.</p></div><button id="runTests">Run self-tests</button></div><pre id="testLog" class="hidden"></pre>
+</section>
+<section class="panel"><h2>Important notes</h2><ul class="small muted"><li>The cropped region is fixed for each recording. Change it before pressing Start.</li><li>Output resolution is a <strong>maximum</strong>; smaller sources are not upscaled. Native full-source capture is used whenever possible.</li><li>Hidden or background tabs may throttle canvas fallback recording. The app warns you when it has to use that path.</li><li>Black-border analysis can mistake an unusually dark scene for a border. Always check the suggested crop before applying.</li><li>The recorder does not override DRM or access controls. Only capture content and people when authorized; avoid recording credentials or sensitive data.</li></ul><div class="alert">Privacy: all processing is local. The HTML file loads no remote JavaScript, fonts, or media. The only persistent preference is a locally saved crop preset (when browser storage is available).</div></section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const UI={};for(const id of ['choose','chooseFile','fileLabel','quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder','sourcePanel','sourceFrame','sourceVideo','sourceDims','selectLayer','cropBox','outputCanvas','outDims','previewMeta','dragHelp','cropControls','aspect','resetCrop','saveCrop','loadCrop','cropDims','analyze','applyBorders','borderInfo','audioInfo','audioBar','meterValue','audioWarning','testSource','start','pause','stop','save','elapsed','stateDot','stateText','engine','sizeStatus','status','healthList','playbackWrap','playback','trimFrom','trimTo','previewTrim','makeTrim','saveTrim','trimStatus','formatMessage','copyCommand','downloadBat','runTests','testLog'])UI[id]=$(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmtTime=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');};
+const mode=()=>document.querySelector('input[name="mode"]:checked').value;
+const state={phase:'idle',source:null,region:{x:0,y:0,w:1,h:1},suggestion:null,preset:null,sourceVideoReady:false,output:null,recorder:null,recordStream:null,recordCleanup:null,writer:null,writerQueue:Promise.resolve(),writerError:null,writerBytes:0,writerFile:null,lastSavedName:null,fileHandle:null,result:null,resultUrl:null,trimmed:null,trimmedUrl:null,trimBusy:false,durationHint:0,mime:'',extension:'webm',chunks:[],began:0,elapsed:0,clock:0,drawLoop:0,meterTimer:0,healthTimer:0,countdownTimer:0,lastChunkTime:0,lastByteCount:0,audioContext:null,analyser:null,audioNodes:[],audioLevel:0,lastAudioAt:0,lastWarning:'',canHideCursor:false,processorUsed:false,isTesting:false};
+const PRESET_KEY='kwikcapture3-crop-v1';
+function status(x){UI.status.textContent=x;}
+function warn(x){state.lastWarning=x;status(x);}
+function isRecording(){return state.phase==='recording'||state.phase==='paused';}
+function isLocked(){return ['recording','paused','countdown','finalizing','testing','preparing'].includes(state.phase)||state.trimBusy;}
+function screenSize(){return {w:UI.sourceVideo.videoWidth||state.source?.getVideoTracks()[0]?.getSettings().width||1280,h:UI.sourceVideo.videoHeight||state.source?.getVideoTracks()[0]?.getSettings().height||720};}
+function niceName(){return (UI.recordingName.value.trim()||'KwikCapture').replace(/[\\/:*?"<>|\u0000-\u001F]/g,'-').slice(0,72).trim()||'KwikCapture';}
+function basename(ext){return `${niceName()}-${new Date().toISOString().slice(0,19).replaceAll(':','-')}.${ext}`;}
+function fmtBytes(b){return b>1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB';}
+function getMime(preference=UI.format.value,hasAudio=!!state.source?.getAudioTracks().length){
+ const mp4=hasAudio?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E','video/mp4']:['video/mp4;codecs=avc1.42E01E','video/mp4'];
+ const webm=hasAudio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const candidates=preference==='mp4'?[...mp4,...webm]:webm;
+ return candidates.find(m=>typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported(m))||'';
+}
+function activeMime(){const mime=getMime();return {mime,extension:mime.startsWith('video/mp4')?'mp4':'webm',fallback:UI.format.value==='mp4'&&!mime.startsWith('video/mp4')};}
+function updateControls(){
+ const locked=isLocked(),hasSource=!!state.source;
+ UI.choose.disabled=locked;UI.start.disabled=!hasSource||locked;UI.testSource.disabled=!hasSource||locked;
+ UI.pause.disabled=!isRecording();UI.stop.disabled=!isRecording()&&state.phase!=='countdown';
+ UI.save.disabled=!state.result||state.trimBusy;
+ UI.pause.textContent=state.phase==='paused'?'Resume':'Pause';
+ UI.stop.textContent=state.phase==='countdown'?'Cancel countdown':'Stop & prepare';
+ UI.stateText.textContent=({idle:'Idle',ready:'Ready',countdown:'Preparing',recording:'Recording',paused:'Paused',finalizing:'Finalizing',done:'Ready to save',testing:'Testing',preparing:'Preparing'}[state.phase]||state.phase);
+ UI.stateDot.classList.toggle('live',state.phase==='recording');
+ for(const id of ['quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder'])UI[id].disabled=locked;
+ document.querySelectorAll('input[name="mode"]').forEach(el=>el.disabled=locked);
+ const hasRegion=hasSource&&mode()==='region';
+ UI.aspect.disabled=locked||!hasRegion;
+ for(const id of ['resetCrop','saveCrop','loadCrop'])UI[id].disabled=locked||!hasRegion||(id==='loadCrop'&&!state.preset);
+ UI.chooseFile.disabled=locked;
+ UI.selectLayer.style.pointerEvents=locked?'none':'auto';
+ UI.analyze.disabled=!hasSource||locked;UI.applyBorders.disabled=!state.suggestion||locked;
+ UI.previewTrim.disabled=!state.result||state.trimBusy;UI.makeTrim.disabled=!state.result||state.trimBusy;UI.saveTrim.disabled=!state.trimmed||state.trimBusy;
+ UI.runTests.disabled=locked||state.isTesting;
+}
+function updateSaveMode(){
+ const supported=typeof window.showSaveFilePicker==='function';
+ if(!supported&&UI.savingMode.value==='disk')UI.savingMode.value='memory';
+ UI.chooseFile.classList.toggle('hidden',UI.savingMode.value!=='disk');
+ if(UI.savingMode.value==='disk')UI.fileLabel.textContent=supported?(state.fileHandle?`Ready: ${state.fileHandle.name}`:'Choose an output file before recording'):'Direct disk saving unavailable in this browser/context; using memory.';
+ else UI.fileLabel.textContent='Recording saved to memory until you click Save.';
+ UI.chooseFile.disabled=isLocked()||!supported;
+}
+function outputRect(){return mode()==='region'?{...state.region}:{x:0,y:0,w:1,h:1};}
+function pixelsFor(rect=outputRect(),dims=screenSize()){
+ const x=clamp(2*Math.floor(dims.w*rect.x/2),0,Math.max(0,dims.w-2));
+ const y=clamp(2*Math.floor(dims.h*rect.y/2),0,Math.max(0,dims.h-2));
+ const w=clamp(2*Math.floor(dims.w*rect.w/2),2,Math.max(2,dims.w-x));
+ const h=clamp(2*Math.floor(dims.h*rect.h/2),2,Math.max(2,dims.h-y));
+ return {x,y,w,h};
+}
+function outputSize(p=pixelsFor(),limit=UI.resolution.value){
+ const cap=limit==='source'?Infinity:Number(limit);
+ const scale=Math.min(1,cap/p.h);
+ return {w:Math.max(2,Math.floor(p.w*scale/2)*2),h:Math.max(2,Math.floor(p.h*scale/2)*2)};
+}
+function redrawSelection(){
+ const r=state.region,c=UI.cropBox;
+ c.style.left=`${r.x*100}%`;c.style.top=`${r.y*100}%`;c.style.width=`${r.w*100}%`;c.style.height=`${r.h*100}%`;
+ const p=pixelsFor(r);UI.cropDims.textContent=`Selected region ${p.w} × ${p.h} source pixels; drag again to adjust.`;
+}
+function setRegion(r){
+ const x=clamp(r.x,0,.99),y=clamp(r.y,0,.99);state.region={x,y,w:clamp(r.w,.01,1-x),h:clamp(r.h,.01,1-y)};
+ state.suggestion=null;UI.applyBorders.disabled=true;redrawSelection();drawPreview();
+}
+function aspectCorrect(r){
+ const ratio=Number(UI.aspect.value);if(!ratio)return r;
+ const s=screenSize(),aspectNorm=ratio*s.h/s.w;
+ let w=r.w,h=w/aspectNorm;if(h>r.h){h=r.h;w=h*aspectNorm;}
+ const cx=r.x+r.w/2,cy=r.y+r.h/2;const mx=2*Math.min(cx,1-cx),my=2*Math.min(cy,1-cy);
+ const scale=Math.min(1,mx/w,my/h);w*=scale;h*=scale;
+ return {x:clamp(cx-w/2,0,1-w),y:clamp(cy-h/2,0,1-h),w,h};
+}
+function modeChange(){
+ const show=!!state.source;UI.cropControls.classList.toggle('hidden',!show||mode()!=='region');UI.selectLayer.classList.toggle('hidden',!show||mode()!=='region');
+ UI.dragHelp.textContent=mode()==='region'?'Drag over the source preview. Blue is the selected saved area.':'Full source selected; preview shows the saved picture.';
+ redrawSelection();drawPreview();updateControls();
+}
+let drag=null;
+function pointerPoint(e){const b=UI.selectLayer.getBoundingClientRect();return{x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1)};}
+function dragRegion(a,b){
+ const sx=b.x>=a.x?1:-1,sy=b.y>=a.y?1:-1;let w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y),ratio=Number(UI.aspect.value);
+ if(ratio){const s=screenSize(),norm=ratio*s.h/s.w;if(h===0||w/h>norm)h=w/norm;else w=h*norm;const mx=sx>0?1-a.x:a.x,my=sy>0?1-a.y:a.y;const scale=Math.min(1,mx/(w||1),my/(h||1));w*=scale;h*=scale;}
+ if(w<.016||h<.016)return null;
+ return {x:sx>0?a.x:a.x-w,y:sy>0?a.y:a.y-h,w,h};
+}
+UI.selectLayer.addEventListener('pointerdown',e=>{if(!state.source||isLocked()||e.button!==0)return;e.preventDefault();drag={id:e.pointerId,start:pointerPoint(e)};UI.selectLayer.setPointerCapture(e.pointerId);});
+UI.selectLayer.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const r=dragRegion(drag.start,pointerPoint(e));if(r)setRegion(r);});
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const r=dragRegion(drag.start,pointerPoint(e));if(r)setRegion(r);drag=null;}
+UI.selectLayer.addEventListener('pointerup',endDrag);UI.selectLayer.addEventListener('pointercancel',()=>drag=null);
+UI.aspect.addEventListener('change',()=>setRegion(aspectCorrect(state.region)));
+UI.resetCrop.addEventListener('click',()=>setRegion(aspectCorrect({x:0,y:0,w:1,h:1})));
+try{const p=JSON.parse(localStorage.getItem(PRESET_KEY)||'null');if(p&&p.rect&&[p.rect.x,p.rect.y,p.rect.w,p.rect.h].every(Number.isFinite))state.preset=p;}catch(e){}
+UI.saveCrop.addEventListener('click',()=>{state.preset={rect:{...state.region},aspect:UI.aspect.value};try{localStorage.setItem(PRESET_KEY,JSON.stringify(state.preset));status('Crop preset saved on this device.');}catch(e){status('Crop preset saved for this page only; local storage unavailable.');}updateControls();});
+UI.loadCrop.addEventListener('click',()=>{if(!state.preset)return;UI.aspect.value=state.preset.aspect||'free';setRegion(aspectCorrect({...state.preset.rect}));status('Saved crop loaded. Verify the blue outline before recording.');});
+function drawPreview(){
+ if(!state.source||UI.sourceVideo.readyState<2)return;
+ const p=pixelsFor(),out=outputSize(p);const ratio=Math.min(1,960/out.w,540/out.h),w=Math.max(2,Math.floor(out.w*ratio/2)*2),h=Math.max(2,Math.floor(out.h*ratio/2)*2);
+ if(UI.outputCanvas.width!==w||UI.outputCanvas.height!==h){UI.outputCanvas.width=w;UI.outputCanvas.height=h;}
+ const ctx=UI.outputCanvas.getContext('2d',{alpha:false});
+ try{ctx.drawImage(UI.sourceVideo,p.x,p.y,p.w,p.h,0,0,w,h);}catch(e){UI.previewMeta.textContent='The selected content cannot be previewed in this browser.';return;}
+ UI.outDims.textContent=`${out.w} × ${out.h}`;
+ UI.previewMeta.textContent=`Actual output ${out.w} × ${out.h}; preview scaled to ${w} × ${h}.`;
+}
+let lastFrame=0;
+function previewLoop(ts){if(!state.source){state.drawLoop=0;return;}if(ts-lastFrame>65){drawPreview();lastFrame=ts;}state.drawLoop=requestAnimationFrame(previewLoop);}
+function stopPreview(){if(state.drawLoop)cancelAnimationFrame(state.drawLoop);state.drawLoop=0;}
+UI.resolution.addEventListener('change',drawPreview);
+document.querySelectorAll('input[name="mode"]').forEach(el=>el.addEventListener('change',modeChange));
+function getFrameMargins(image){
+ const {data,width:w,height:h}=image;
+ function dark(x,y){const i=(y*w+x)*4;return (data[i]+data[i+1]+data[i+2])/3<22;}
+ let centerBright=0,total=0;for(let y=Math.floor(h*.32);y<h*.68;y+=3)for(let x=Math.floor(w*.3);x<w*.7;x+=3){const i=(y*w+x)*4;centerBright+=(data[i]+data[i+1]+data[i+2])/3;total++;}
+ if(centerBright/Math.max(1,total)<40)return null;
+ function rowBlack(y){let count=0;for(let x=0;x<w;x+=2)if(dark(x,y))count++;return count/Math.ceil(w/2)>.985;}
+ function colBlack(x){let count=0;for(let y=0;y<h;y+=2)if(dark(x,y))count++;return count/Math.ceil(h/2)>.985;}
+ let t=0,b=0,l=0,r=0;
+ while(t<h*.22&&rowBlack(t))t++;
+ while(b<h*.22&&rowBlack(h-1-b))b++;
+ while(l<w*.22&&colBlack(l))l++;
+ while(r<w*.22&&colBlack(w-1-r))r++;
+ return {l:l/w,r:r/w,t:t/h,b:b/h};
+}
+UI.analyze.addEventListener('click',async()=>{
+ if(!state.source||isLocked())return;
+ UI.analyze.disabled=true;UI.borderInfo.textContent='Analyzing four frames across approximately two seconds…';
+ const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;const cx=canvas.getContext('2d',{willReadFrequently:true});const samples=[];
+ for(let i=0;i<4;i++){
+  try{cx.drawImage(UI.sourceVideo,0,0,320,180);const m=getFrameMargins(cx.getImageData(0,0,320,180));if(m)samples.push(m);}catch(e){UI.borderInfo.textContent='Source could not be analyzed: '+e.message;break;}
+  if(i<3)await sleep(460);
+ }
+ if(samples.length===4&&state.source){
+  const m={};for(const key of ['l','r','t','b'])m[key]=Math.min(...samples.map(v=>v[key]));
+  const significant=Object.values(m).some(v=>v>=.025);
+  if(significant){
+   const rr={x:m.l,y:m.t,w:1-m.l-m.r,h:1-m.t-m.b};
+   if(rr.w>.5&&rr.h>.5){state.suggestion=rr;UI.borderInfo.textContent=`Suggested crop: left ${(m.l*100).toFixed(1)}%, top ${(m.t*100).toFixed(1)}%, right ${(m.r*100).toFixed(1)}%, bottom ${(m.b*100).toFixed(1)}%. Review before applying.`;}
+   else UI.borderInfo.textContent='Margins appear too large; no suggestion made.';
+  }else UI.borderInfo.textContent='No consistent black borders detected. Leave the current crop as-is.';
+ }else if(samples.length<4)UI.borderInfo.textContent='Not enough bright, stable frames to safely suggest a crop. Try while the video is playing.';
+ UI.analyze.disabled=false;updateControls();
+});
+UI.applyBorders.addEventListener('click',()=>{if(!state.suggestion)return;document.querySelector('input[name="mode"][value="region"]').checked=true;UI.aspect.value='free';const suggestion={...state.suggestion};setRegion(suggestion);modeChange();status('Suggested crop applied. Verify the clean output preview before recording.');});
+function stopAudioMonitor(){
+ if(state.meterTimer)clearInterval(state.meterTimer);state.meterTimer=0;
+ for(const n of state.audioNodes)try{n.disconnect();}catch(e){}state.audioNodes=[];state.analyser=null;
+ if(state.audioContext){state.audioContext.close().catch(()=>{});state.audioContext=null;}
+ state.audioLevel=0;UI.audioBar.style.width='0%';UI.meterValue.textContent='0%';
+}
+async function startAudioMonitor(){
+ stopAudioMonitor();if(!state.source?.getAudioTracks().length){UI.audioInfo.textContent='No shared audio track';UI.audioWarning.textContent='Choose a tab and check “Share tab audio” to record sound.';return;}
+ UI.audioInfo.textContent='Shared audio track selected';
+ try{
+  const ac=new (window.AudioContext||window.webkitAudioContext)();const ms=new MediaStream(state.source.getAudioTracks());const sourceNode=ac.createMediaStreamSource(ms),analyser=ac.createAnalyser();analyser.fftSize=1024;sourceNode.connect(analyser);state.audioContext=ac;state.audioNodes=[sourceNode,analyser];state.analyser=analyser;
+  try{await ac.resume();}catch(e){}
+  const values=new Uint8Array(analyser.fftSize);state.lastAudioAt=performance.now();
+  state.meterTimer=setInterval(()=>{
+   if(!state.analyser)return;analyser.getByteTimeDomainData(values);let sum=0;for(let i=0;i<values.length;i++){const n=(values[i]-128)/128;sum+=n*n;}const rms=Math.sqrt(sum/values.length);state.audioLevel=rms;
+   if(rms>.008)state.lastAudioAt=performance.now();
+   const percentage=clamp(Math.round(rms*420),0,100);UI.audioBar.style.width=percentage+'%';UI.meterValue.textContent=percentage+'%';
+   UI.audioWarning.textContent=percentage>0?'Audio detected. Watch the meter during a test.':'Audio track present, but no sound detected at this moment.';
+  },180);
+ }catch(e){UI.audioWarning.textContent='Audio meter unavailable: '+e.message+' (shared audio may still record).';}
+}
+function startHealth(){stopHealth();state.healthTimer=setInterval(updateHealth,1800);updateHealth();}
+function stopHealth(){if(state.healthTimer)clearInterval(state.healthTimer);state.healthTimer=0;}
+function updateHealth(){
+ const lines=[],now=performance.now(),video=state.source?.getVideoTracks()[0];
+ if(!state.source){lines.push({bad:false,msg:'Choose a source to begin monitoring.'});}
+ else{
+  lines.push({bad:video?.readyState!=='live',msg:video?.readyState==='live'?'Video sharing is active.':'Video sharing has ended.'});
+  const a=state.source.getAudioTracks();
+  if(!a.length)lines.push({bad:true,msg:'No audio track: recorded video will be silent.'});
+  else if(a.some(t=>t.readyState!=='live'))lines.push({bad:true,msg:'Shared audio has stopped.'});
+  else if(isRecording()&&state.lastAudioAt&&now-state.lastAudioAt>9000)lines.push({bad:true,msg:'Audio has been silent for over 9 seconds; verify playback volume.'});
+  else lines.push({bad:false,msg:'Shared audio track is active.'});
+  if(state.phase==='recording'){
+   if(state.recorder?.state==='inactive')lines.push({bad:true,msg:'Recorder stopped unexpectedly.'});
+   else if(state.lastChunkTime&&now-state.lastChunkTime>12000)lines.push({bad:true,msg:'No encoded video chunks received for 12 seconds.'});
+   else lines.push({bad:false,msg:'Recorder is producing chunks.'});
+   if(state.processorUsed===false&&mode()==='region'&&document.hidden)lines.push({bad:true,msg:'Canvas crop may slow down in a background tab. Keep KwikCapture visible.'});
+  }
+  if(state.writerError)lines.push({bad:true,msg:'Disk write failure: '+state.writerError.message});
+  else if(state.writer)lines.push({bad:false,msg:`Direct-to-disk write active (${fmtBytes(state.writerBytes)} queued or saved).`});
+ }
+ UI.healthList.replaceChildren(...lines.map(it=>{const li=document.createElement('li');li.className=it.bad?'bad':'';li.textContent=it.msg;return li;}));
+}
+function clearResult(){
+ if(state.resultUrl)URL.revokeObjectURL(state.resultUrl);if(state.trimmedUrl)URL.revokeObjectURL(state.trimmedUrl);
+ state.resultUrl=null;state.trimmedUrl=null;state.result=null;state.trimmed=null;state.lastSavedName=null;state.chunks=[];state.durationHint=0;
+ UI.playback.pause();UI.playback.removeAttribute('src');UI.playback.load();UI.playbackWrap.classList.add('hidden');UI.trimStatus.textContent='Review the original recording, then enter trim points.';updateControls();
+}
+function disposeSource(){
+ stopAudioMonitor();stopPreview();
+ if(state.source){for(const track of state.source.getTracks())try{track.stop();}catch(e){}state.source=null;}
+ UI.sourceVideo.pause();UI.sourceVideo.srcObject=null;UI.sourcePanel.classList.add('hidden');
+ state.suggestion=null;stopHealth();state.sourceVideoReady=false;
+ UI.audioInfo.textContent='No source selected';UI.engine.textContent='';modeChange();
+}
+function resetEngine(){
+ try{state.recordCleanup?.();}catch(e){}
+ state.recordCleanup=null;state.recordStream=null;state.processorUsed=false;
+}
+function createVideoOutput(stream,rect,dimensions,forceReencode=false){
+ const v=stream.getVideoTracks()[0];if(!v)throw new Error('No captured video track.');
+ const s=stream===state.source?screenSize():{w:v.getSettings().width||640,h:v.getSettings().height||360};
+ const p=pixelsFor(rect,s),out=outputSize(p,dimensions);
+ const direct=p.x===0&&p.y===0&&p.w===s.w&&p.h===s.h&&out.w===s.w&&out.h===s.h&&!forceReencode;
+ if(direct)return {track:v,cleanup:()=>{},engine:'Direct source (no re-encoding of frames)',dims:out,native:true};
+ // The frame processor preserves activity even if the recorder tab is not visible.
+ if(typeof MediaStreamTrackProcessor==='function'&&typeof MediaStreamTrackGenerator==='function'&&typeof OffscreenCanvas==='function'&&typeof VideoFrame==='function'){
+  const input=v.clone();let gen=null;
+  try{
+   const processor=new MediaStreamTrackProcessor({track:input});gen=new MediaStreamTrackGenerator({kind:'video'});
+   const off=new OffscreenCanvas(out.w,out.h),cx=off.getContext('2d',{alpha:false});if(!cx)throw new Error('OffscreenCanvas unsupported');
+   const abort=new AbortController();let failures=0;
+   const transform=new TransformStream({transform(frame,controller){
+    try{
+     cx.drawImage(frame,p.x,p.y,p.w,p.h,0,0,out.w,out.h);
+     const next=new VideoFrame(off,{timestamp:Math.max(0,frame.timestamp),alpha:'discard'});
+     controller.enqueue(next);
+    }catch(e){failures++;if(failures<2)console.warn('Video frame processing failed',e);}finally{frame.close();}
+   }});
+   processor.readable.pipeThrough(transform,{signal:abort.signal}).pipeTo(gen.writable,{signal:abort.signal}).catch(e=>{if(!abort.signal.aborted)console.warn('Crop pipeline ended',e);});
+   const cleanup=()=>{abort.abort();try{input.stop();}catch(e){}try{gen.stop();}catch(e){}};
+   return {track:gen,cleanup,engine:'Frame processor crop/resize',dims:out,native:true};
+  }catch(e){try{input.stop();}catch(_){}try{gen?.stop();}catch(_){}console.warn('Using canvas fallback',e);}
+ }
+ // Fallback: draw to a canvas. Background throttling can reduce frame rate.
+ const canvas=document.createElement('canvas');canvas.width=out.w;canvas.height=out.h;const cx=canvas.getContext('2d',{alpha:false});
+ let timer=0,active=true;
+ const video=stream===state.source?UI.sourceVideo:document.createElement('video');
+ if(stream!==state.source){video.srcObject=stream;video.muted=true;video.playsInline=true;video.play().catch(()=>{});}
+ const paint=()=>{if(!active)return;try{cx.drawImage(video,p.x,p.y,p.w,p.h,0,0,out.w,out.h);}catch(e){};};
+ paint();timer=setInterval(paint,33);
+ const generated=canvas.captureStream(30);
+ const cleanup=()=>{active=false;clearInterval(timer);for(const t of generated.getTracks())t.stop();if(stream!==state.source){video.pause();video.srcObject=null;}};
+ return {track:generated.getVideoTracks()[0],cleanup,engine:'Canvas crop/resize · keep recorder visible',dims:out,native:false};
+}
+async function chooseSource(){
+ if(isLocked())return;
+ if(!navigator.mediaDevices?.getDisplayMedia||typeof MediaRecorder==='undefined'){warn('Screen capture unavailable here. Try current Chrome or Edge.');return;}
+ clearResult();disposeSource();
+ try{
+  const hide=UI.cursorHide.checked;
+  const video={frameRate:{ideal:30,max:30}};
+  if(hide)video.cursor='never';
+  const picked=await navigator.mediaDevices.getDisplayMedia({video,audio:true,selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include'});
+  if(!picked.getVideoTracks().length){picked.getTracks().forEach(t=>t.stop());throw new Error('The selected source has no video track.');}
+  state.source=picked;const track=picked.getVideoTracks()[0];
+  track.addEventListener('ended',()=>{
+   if(isRecording())stopRecording('Screen sharing stopped; finishing recording.');
+   else if(state.phase==='countdown')cancelCountdown();
+   else if(state.source){disposeSource();state.phase='idle';status('Screen sharing ended. Choose a source again.');updateControls();}
+  },{once:true});
+  for(const t of picked.getAudioTracks())t.addEventListener('ended',()=>{warn('Audio sharing ended; subsequent recording may be silent.');updateHealth();},{once:true});
+  UI.sourceVideo.srcObject=picked;UI.sourcePanel.classList.remove('hidden');
+  await Promise.race([new Promise(res=>UI.sourceVideo.addEventListener('loadedmetadata',res,{once:true})),sleep(2300)]);
+  try{await UI.sourceVideo.play();}catch(e){}
+  const dims=screenSize();UI.sourceDims.textContent=`${dims.w} × ${dims.h}`;
+  state.region={x:0,y:0,w:1,h:1};state.suggestion=null;state.phase='ready';
+  if(!state.drawLoop)state.drawLoop=requestAnimationFrame(previewLoop);
+  modeChange();await startAudioMonitor();startHealth();
+  let cursorNote='';if(hide){
+   const supports=navigator.mediaDevices.getSupportedConstraints?.().cursor===true;
+   const settings=track.getSettings?.()||{};
+   if(supports&&settings.cursor==='never'){state.canHideCursor=true;cursorNote=' Cursor hiding confirmed.';}
+   else{state.canHideCursor=false;cursorNote=' Cursor hiding not verified; move the pointer away before recording.';}
+  }
+  updateSaveMode();updateControls();
+  status(`Source ready (${dims.w} × ${dims.h}). ${picked.getAudioTracks().length?'Audio available.':'No shared audio.'}${cursorNote} Run the short test before a long recording.`);
+ }catch(e){disposeSource();state.phase='idle';updateControls();warn(e.name==='NotAllowedError'?'Source sharing was cancelled or denied.':`Could not choose source: ${e.message}`);}
+}
+UI.choose.addEventListener('click',chooseSource);
+UI.savingMode.addEventListener('change',updateSaveMode);
+UI.chooseFile.addEventListener('click',async()=>{
+ if(typeof showSaveFilePicker!=='function'||isLocked())return;
+ try{
+  const {extension,fallback}=activeMime();
+  const handle=await showSaveFilePicker({suggestedName:basename(extension),types:[{description:extension.toUpperCase()+' video',accept:{[extension==='mp4'?'video/mp4':'video/webm']:['.'+extension]}}]});
+  state.fileHandle=handle;updateSaveMode();
+  status((fallback?'MP4 unsupported; using WebM. ':'')+`Ready to progressively write to ${handle.name}.`);
+ }catch(e){if(e.name!=='AbortError')warn('Could not select destination: '+e.message);}
+});
+UI.format.addEventListener('change',()=>{if(state.fileHandle){state.fileHandle=null;updateSaveMode();}const active=activeMime();if(active.fallback)warn('Native MP4 encoding unavailable here. This recording will use WebM; FFmpeg conversion remains available after saving.');});
+function clockTick(){UI.elapsed.textContent=fmtTime(state.elapsed+(state.phase==='recording'?performance.now()-state.began:0));}
+function startClock(){if(state.clock)clearInterval(state.clock);state.clock=setInterval(clockTick,250);clockTick();}
+function stopClock(){if(state.clock)clearInterval(state.clock);state.clock=0;clockTick();}
+function cancelCountdown(){if(state.countdownTimer)clearInterval(state.countdownTimer);state.countdownTimer=0;state.phase=state.source?'ready':'idle';updateControls();status('Countdown cancelled; source is still selected.');}
+async function countThenStart(){
+ if(!state.source||state.phase!=='ready')return;
+ if(UI.savingMode.value==='disk'&&!state.fileHandle){warn('Choose an output file first, or switch Save method to memory.');return;}
+ const seconds=Number(UI.delay.value);
+ if(seconds<=0){await startRecording();return;}
+ state.phase='countdown';updateControls();let remaining=seconds;
+ const show=()=>status(`Recording begins in ${remaining} second${remaining===1?'':'s'}. ${UI.cleanReminder.checked?'Start playback, move your cursor away, and let on-screen controls fade.':'Prepare the source.'}`);
+ show();state.countdownTimer=setInterval(async()=>{
+  if(state.phase!=='countdown'||!state.source){cancelCountdown();return;}
+  remaining--;
+  if(remaining<=0){clearInterval(state.countdownTimer);state.countdownTimer=0;state.phase='ready';await startRecording();}
+  else show();
+ },1000);
+}
+UI.start.addEventListener('click',countThenStart);UI.stop.addEventListener('click',()=>{if(state.phase==='countdown')cancelCountdown();else stopRecording();});
+async function startRecording(){
+ if(!state.source||state.phase!=='ready')return;
+ clearResult();state.phase='preparing';updateControls();
+ try{
+  state.writerError=null;state.writerBytes=0;state.writerQueue=Promise.resolve();
+  const format=activeMime();if(!format.mime)throw Error('This browser does not support a compatible video recording format.');
+  state.mime=format.mime;state.extension=format.extension;
+  if(UI.savingMode.value==='disk'){
+   if(!state.fileHandle)throw Error('Select an output file first.');
+   const suffix='.'+format.extension;
+   if(!state.fileHandle.name.toLowerCase().endsWith(suffix))throw Error(`Selected output file is not ${suffix}. Choose the file again for the selected format.`);
+   state.writer=await state.fileHandle.createWritable();
+   state.writerFile=state.fileHandle.name;state.lastSavedName=state.writerFile;
+  }
+  const r=outputRect();state.output=createVideoOutput(state.source,r,UI.resolution.value);
+  state.processorUsed=state.output.native;
+  state.recordCleanup=state.output.cleanup;
+  state.recordStream=new MediaStream([state.output.track,...state.source.getAudioTracks()]);
+  const options={mimeType:state.mime,videoBitsPerSecond:Number(UI.quality.value),audioBitsPerSecond:128000};
+  state.recorder=new MediaRecorder(state.recordStream,options);
+  state.chunks=[];
+  state.recorder.addEventListener('dataavailable',event=>{
+   if(!event.data||!event.data.size)return;
+   state.lastChunkTime=performance.now();state.lastByteCount+=event.data.size;
+   UI.sizeStatus.textContent=fmtBytes(state.lastByteCount);
+   if(state.writer){
+    const blob=event.data;
+    state.writerQueue=state.writerQueue.then(async()=>{if(!state.writerError){await state.writer.write(blob);state.writerBytes+=blob.size;}}).catch(e=>{
+     state.writerError=e;
+     warn('Disk write failed: '+e.message+'. Recording is stopping to avoid losing more data.');
+     if(isRecording())stopRecording('Disk write failed; stopping.');
+    });
+   }else state.chunks.push(event.data);
+  });
+  state.recorder.addEventListener('stop',finalizeRecording,{once:true});
+  state.recorder.addEventListener('error',event=>{warn('Encoder error: '+(event.error?.message||'Unknown'));if(isRecording())stopRecording('Encoder encountered an error.');});
+  state.elapsed=0;state.durationHint=0;state.began=performance.now();state.lastChunkTime=performance.now();state.lastByteCount=0;UI.sizeStatus.textContent='0 KB';
+  state.recorder.start(1000);
+  state.phase='recording';UI.engine.textContent=`${state.output.engine} · ${state.output.dims.w}×${state.output.dims.h} · ${state.extension.toUpperCase()}`;
+  startClock();updateControls();updateHealth();
+  status(`Recording started. ${state.writer?'Saving chunks to your selected file.':'Keep this tab open until you save.'}${format.fallback?' MP4 was unavailable; using WebM.':''}`);
+ }catch(e){
+  try{await state.writer?.abort();}catch(_){}state.writer=null;
+  resetEngine();state.recorder=null;state.phase=state.source?'ready':'idle';updateControls();warn('Could not start recording: '+e.message);
+ }
+}
+function stopRecording(message='Finishing recording; keep this page open.'){
+ if(state.phase==='countdown'){cancelCountdown();return;}
+ if(!state.recorder||!isRecording())return;
+ if(state.phase==='recording')state.elapsed+=performance.now()-state.began;
+ state.durationHint=state.elapsed/1000;state.phase='finalizing';stopClock();updateControls();status(message);
+ try{if(state.recorder.state!=='inactive')state.recorder.stop();else finalizeRecording();}
+ catch(e){warn('Stopping failed: '+e.message);finalizeRecording();}
+}
+UI.pause.addEventListener('click',()=>{
+ if(!state.recorder)return;
+ try{
+  if(state.phase==='recording'){state.elapsed+=performance.now()-state.began;state.recorder.pause();state.phase='paused';status('Recording paused.');}
+  else if(state.phase==='paused'){state.recorder.resume();state.began=performance.now();state.phase='recording';status('Recording resumed.');}
+  clockTick();updateControls();
+ }catch(e){warn('Could not pause or resume: '+e.message);}
+});
+async function finalizeRecording(){
+ if(state.phase==='done')return;
+ state.phase='finalizing';stopClock();updateControls();
+ try{
+  if(state.writer){
+   await state.writerQueue;
+   if(state.writerError)throw state.writerError;
+   await state.writer.close();state.writer=null;
+   state.result=await state.fileHandle.getFile();
+  }else{
+   state.result=new Blob(state.chunks,{type:state.mime||'video/webm'});
+  }
+  if(!state.result||state.result.size<1024)throw new Error('No usable video was produced. Choose a different source or try Full Tab.');
+  state.resultUrl=URL.createObjectURL(state.result);UI.playback.src=state.resultUrl;UI.playbackWrap.classList.remove('hidden');
+  UI.playback.onloadedmetadata=()=>{
+   {const duration=(Number.isFinite(UI.playback.duration)&&UI.playback.duration>0)?UI.playback.duration:state.durationHint;if(duration>0){UI.trimFrom.value='0';UI.trimTo.value=duration.toFixed(1);UI.trimFrom.max=duration.toFixed(1);UI.trimTo.max=duration.toFixed(1);}}
+  };
+  UI.formatMessage.textContent=state.extension==='mp4'?'Native MP4 recording succeeded. You can save an MP4 copy using Save recording.':'Recording is WebM. Save it first; you may convert it to MP4 locally with FFmpeg using the optional instructions below.';
+  const stored=UI.savingMode.value==='disk';
+  status(`Recording complete: ${fmtBytes(state.result.size)} (${state.extension.toUpperCase()}). ${stored?`Already written to ${state.writerFile}.`: 'Review it and click Save recording.'}`);
+ }catch(e){
+  status('Could not finalize recording: '+e.message+(state.writerFile?' Check the output file for any partial recording.':''));
+  if(state.writer)try{await state.writer.abort();}catch(_){}
+  state.writer=null;state.result=null;
+ }finally{
+  state.writer=null;state.chunks=[];resetEngine();disposeSource();state.recorder=null;state.phase='done';updateControls();
+ }
+}
+function downloadBlob(blob,filename){
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+UI.save.addEventListener('click',()=>{if(!state.result)return;const ext=state.result.type.includes('mp4')?'mp4':state.extension;const filename=basename(ext);state.lastSavedName=filename;downloadBlob(state.result,filename);status('Browser download requested. Open the downloaded file and verify picture and audio.');});
+async function probeRecordedMedia(blob){
+ const video=document.createElement('video');video.preload='metadata';video.muted=true;video.playsInline=true;const u=URL.createObjectURL(blob);
+ try{
+  const data=await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('Video metadata timed out')),5500);
+   video.onloadedmetadata=()=>{clearTimeout(timer);resolve({w:video.videoWidth,h:video.videoHeight,duration:video.duration});};
+   video.onerror=()=>{clearTimeout(timer);reject(new Error('Saved video cannot be decoded by this browser'));};
+   video.src=u;
+  });return data;
+ }finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(u);}
+}
+async function runShortCapture(stream,rect,resolution,mime,duration=1500,pauseMs=0){
+ const out=createVideoOutput(stream,rect,resolution);const captured=new MediaStream([out.track,...stream.getAudioTracks()]);const parts=[];
+ let rec;
+ try{
+  rec=new MediaRecorder(captured,{mimeType:mime,videoBitsPerSecond:1800000,audioBitsPerSecond:96000});
+  const stopped=new Promise((resolve,reject)=>{
+   rec.ondataavailable=e=>{if(e.data?.size)parts.push(e.data);};
+   rec.onerror=e=>reject(e.error||new Error('MediaRecorder error'));
+   rec.onstop=resolve;
+  });
+  rec.start(250);
+  if(pauseMs){await sleep(430);rec.pause();await sleep(pauseMs);rec.resume();await sleep(Math.max(500,duration-430));}
+  else await sleep(duration);
+  rec.stop();await stopped;
+  const blob=new Blob(parts,{type:mime});if(blob.size<1024)throw Error(`Encoder produced only ${blob.size} bytes`);
+  const metadata=await probeRecordedMedia(blob);
+  return {blob,metadata,out};
+ }finally{if(rec?.state!=='inactive')try{rec.stop();}catch(_){}out.cleanup();}
+}
+UI.testSource.addEventListener('click',async()=>{
+ if(!state.source||isLocked())return;
+ state.phase='testing';updateControls();status('Running a two-second video and audio encoding test…');
+ try{
+  const {mime,fallback}=activeMime();if(!mime)throw Error('No supported format');
+  const r=await runShortCapture(state.source,outputRect(),UI.resolution.value,mime,1700);
+  const sound=state.source.getAudioTracks().length?state.audioLevel>.008?'audio activity detected':'audio track exists; meter currently quiet':'no audio track';
+  const expected=r.out.dims;
+  const dimensionOK=r.metadata.w===expected.w&&r.metadata.h===expected.h;
+  status(`Source test ${dimensionOK?'PASSED':'NEEDS REVIEW'}: ${r.metadata.w}×${r.metadata.h} video, ${fmtBytes(r.blob.size)}, ${sound}.${fallback?' MP4 unavailable; WebM fallback.':''}${dimensionOK?'':' Expected '+expected.w+'×'+expected.h+'.'}`);
+ }catch(e){warn('Source test failed: '+e.message+'. Try Full Tab and Source size.');}
+ finally{state.phase=state.source?'ready':'idle';updateControls();updateHealth();}
+});
+function getTrimPoints(){
+ if(!state.result)throw Error('No recording to trim.');
+ const duration=(Number.isFinite(UI.playback.duration)&&UI.playback.duration>0)?UI.playback.duration:state.durationHint;const a=Number(UI.trimFrom.value),b=Number(UI.trimTo.value);
+ if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<=a)throw Error('Enter valid start and end seconds (end must be later).');
+ if(!Number.isFinite(duration)||!duration||b>duration+.1)throw Error('Wait for video metadata, then set the end before the video finishes.');
+ return {a,b,duration};
+}
+let previewStop=null;
+UI.previewTrim.addEventListener('click',async()=>{
+ try{
+  const {a,b}=getTrimPoints();
+  if(previewStop)UI.playback.removeEventListener('timeupdate',previewStop);
+  UI.playback.currentTime=a;await new Promise(resolve=>{if(UI.playback.readyState>=2)return resolve();UI.playback.addEventListener('seeked',resolve,{once:true});setTimeout(resolve,1000);});
+  previewStop=()=>{if(UI.playback.currentTime>=b){UI.playback.pause();UI.playback.removeEventListener('timeupdate',previewStop);previewStop=null;}};
+  UI.playback.addEventListener('timeupdate',previewStop);await UI.playback.play();UI.trimStatus.textContent=`Previewing ${a.toFixed(1)}–${b.toFixed(1)} seconds.`;
+ }catch(e){UI.trimStatus.textContent='Could not preview trim: '+e.message;}
+});
+function waitSeek(video,time){
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{video.removeEventListener('seeked',done);reject(new Error('Seek timeout'));},6000);
+  const done=()=>{clearTimeout(timeout);resolve();};video.addEventListener('seeked',done,{once:true});video.currentTime=time;
+ });
+}
+UI.makeTrim.addEventListener('click',async()=>{
+ if(state.trimBusy)return;let hiddenVideo=null,ac=null,interval=null,videoCapture=null,rec=null;
+ try{
+  const {a,b}=getTrimPoints();state.trimBusy=true;updateControls();
+  if(state.trimmedUrl)URL.revokeObjectURL(state.trimmedUrl);state.trimmedUrl=null;state.trimmed=null;
+  UI.trimStatus.textContent=`Preparing ${Math.max(.1,b-a).toFixed(1)} seconds of clip. Browser trimming re-encodes at normal playback speed.`;
+  hiddenVideo=document.createElement('video');hiddenVideo.src=state.resultUrl;hiddenVideo.preload='auto';hiddenVideo.playsInline=true;
+  hiddenVideo.style.cssText='position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none';document.body.append(hiddenVideo);
+  await new Promise((resolve,reject)=>{if(hiddenVideo.readyState>=1)return resolve();const timer=setTimeout(()=>reject(new Error('Could not read original video')),7000);hiddenVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};hiddenVideo.onerror=()=>{clearTimeout(timer);reject(new Error('Cannot decode source video'));};});
+  const w=hiddenVideo.videoWidth,h=hiddenVideo.videoHeight;if(!w||!h)throw Error('Cannot determine video dimensions.');
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{alpha:false});
+  ctx.drawImage(hiddenVideo,0,0,w,h);videoCapture=cv.captureStream(30);
+  const tracks=[videoCapture.getVideoTracks()[0]];
+  try{
+   ac=new (window.AudioContext||window.webkitAudioContext)();
+   const mediaNode=ac.createMediaElementSource(hiddenVideo),destination=ac.createMediaStreamDestination();
+   mediaNode.connect(destination);await ac.resume();tracks.push(...destination.stream.getAudioTracks());
+  }catch(e){UI.trimStatus.textContent='Audio output may be unavailable: '+e.message;}
+  const output=new MediaStream(tracks);const mime=getMime(UI.format.value,tracks.length>1)||getMime('webm',tracks.length>1);if(!mime)throw Error('No encoder available for trim.');
+  const parts=[];rec=new MediaRecorder(output,{mimeType:mime,videoBitsPerSecond:Number(UI.quality.value)});
+  const finished=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data?.size)parts.push(e.data);};rec.onerror=e=>reject(e.error||Error('Trim encoder failed'));rec.onstop=resolve;});
+  await waitSeek(hiddenVideo,a);ctx.drawImage(hiddenVideo,0,0,w,h);
+  rec.start(300);
+  interval=setInterval(()=>{
+   try{ctx.drawImage(hiddenVideo,0,0,w,h);}catch(e){}
+   const progress=clamp((hiddenVideo.currentTime-a)/(b-a),0,1);
+   UI.trimStatus.textContent=`Creating clip: ${Math.round(progress*100)}% — keep this tab visible; process runs in real time.`;
+   if(hiddenVideo.currentTime>=b||hiddenVideo.ended){clearInterval(interval);interval=null;hiddenVideo.pause();if(rec.state!=='inactive')rec.stop();}
+  },33);
+  await hiddenVideo.play();
+  const timeout=setTimeout(()=>{if(rec?.state!=='inactive'){hiddenVideo.pause();rec.stop();}},Math.ceil((b-a)*1000)+12000);
+  await finished;clearTimeout(timeout);
+  const blob=new Blob(parts,{type:mime});if(blob.size<1024)throw Error('Trim output is empty.');
+  const meta=await probeRecordedMedia(blob);
+  state.trimmed=blob;state.trimmedUrl=URL.createObjectURL(blob);
+  UI.trimStatus.textContent=`Trim created: ${fmtBytes(blob.size)}, ${meta.w}×${meta.h}, approximately ${(b-a).toFixed(1)} seconds. Save the trimmed copy below.`;
+ }catch(e){UI.trimStatus.textContent='Trim failed: '+e.message+'. The original recording remains available.';}
+ finally{
+  if(interval)clearInterval(interval);if(rec?.state!=='inactive')try{rec.stop();}catch(_){}
+  if(hiddenVideo){hiddenVideo.pause();hiddenVideo.removeAttribute('src');hiddenVideo.load();hiddenVideo.remove();}
+  if(videoCapture)for(const t of videoCapture.getTracks())try{t.stop();}catch(e){}
+  if(ac)try{await ac.close();}catch(e){}
+  state.trimBusy=false;updateControls();
+ }
+});
+UI.saveTrim.addEventListener('click',()=>{if(!state.trimmed)return;const ext=state.trimmed.type.includes('mp4')?'mp4':'webm';downloadBlob(state.trimmed,`${niceName()}-trimmed-${new Date().toISOString().slice(0,19).replaceAll(':','-')}.${ext}`);UI.trimStatus.textContent='Trimmed clip download requested. Open it to verify audio and picture.';});
+function conversionCommand(){
+ const ext=state.extension||'webm';const input=state.lastSavedName||state.writerFile||basename(ext);
+ const output=input.replace(/\.(webm|mp4)$/i,'')+'-converted.mp4';
+ return `ffmpeg -i "${input.replaceAll('"','')}" -c:v libx264 -preset medium -crf 20 -c:a aac -b:a 160k -movflags +faststart "${output.replaceAll('"','')}"`;
+}
+UI.copyCommand.addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(conversionCommand());status('FFmpeg command copied. Run it locally from the folder containing your WebM, after installing FFmpeg.');}
+ catch(e){status('Clipboard blocked. Save the Windows conversion .bat and inspect it in Notepad.');}
+});
+UI.downloadBat.addEventListener('click',()=>{
+ const script='@echo off\r\nREM Optional local video conversion. Requires ffmpeg.exe in PATH or this folder.\r\nREM Inspect this file before running. No uploads.\r\n'+conversionCommand()+'\r\nif errorlevel 1 (echo Conversion failed.) else (echo Conversion complete.)\r\npause\r\n';
+ downloadBlob(new Blob([script],{type:'text/plain'}),'KwikCapture_convert_to_MP4.bat');status('Local conversion batch file downloaded. FFmpeg is required; review the file before running.');
+});
+function testLog(s){UI.testLog.textContent+=s+'\n';UI.testLog.scrollTop=UI.testLog.scrollHeight;}
+async function runSyntheticTest(stream,options){
+ const {mime,duration=700,rect={x:0,y:0,w:1,h:1},res='source',pause=0,delay=0}=options;
+ if(delay)await sleep(delay);
+ const r=await runShortCapture(stream,rect,res,mime,duration,pause);
+ if(!r.blob.size)throw Error('No file bytes.');
+ if(r.metadata.w!==r.out.dims.w||r.metadata.h!==r.out.dims.h)throw Error(`Dimensions ${r.metadata.w}×${r.metadata.h} expected ${r.out.dims.w}×${r.out.dims.h}`);
+ return r;
+}
+UI.runTests.addEventListener('click',async()=>{
+ if(isLocked()||state.isTesting)return;
+ state.isTesting=true;updateControls();UI.testLog.classList.remove('hidden');UI.testLog.textContent='KwikCapture 3.0 self-test, using generated video and audio only\n';
+ const cv=document.createElement('canvas');cv.width=640;cv.height=360;const cx=cv.getContext('2d');let count=0;
+ const paint=()=>{cx.fillStyle='#14233c';cx.fillRect(0,0,640,360);cx.fillStyle='#79ceeb';cx.fillRect((count++*7)%500,50,125,200);cx.fillStyle='#fcd37b';cx.fillRect(95,110,120,80);};paint();const interval=setInterval(paint,33);
+ const large=document.createElement('canvas');large.width=960;large.height=800;const lc=large.getContext('2d');let largeTick=0;
+ const paintLarge=()=>{lc.fillStyle='#1c3355';lc.fillRect(0,0,960,800);lc.fillStyle='#b9e7ff';lc.fillRect(60+(largeTick++%150),70,700,600);};paintLarge();
+ const largeTimer=setInterval(paintLarge,40);const largeStream=large.captureStream(30);
+ let ac=null;const videoStream=cv.captureStream(30);let stream=videoStream;
+ try{
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();const osc=ac.createOscillator(),dst=ac.createMediaStreamDestination(),gain=ac.createGain();gain.gain.value=.07;osc.frequency.value=440;osc.connect(gain);gain.connect(dst);osc.start();await ac.resume();stream=new MediaStream([...videoStream.getVideoTracks(),...dst.stream.getAudioTracks()]);}catch(e){testLog('Audio tone unavailable; video tests still run.');}
+  const mime=getMime('webm',stream.getAudioTracks().length>0);if(!mime)throw Error('WebM MediaRecorder unavailable.');
+  let successes=0;
+  const tests=[
+   ['Full capture and decode',()=>runSyntheticTest(stream,{mime,duration:800})],
+   ['Custom crop (320×180)',()=>runSyntheticTest(stream,{mime,duration:950,rect:{x:.25,y:.25,w:.5,h:.5}})],
+   ['720p preserves smaller input',()=>runSyntheticTest(stream,{mime,duration:750,res:'720'})],
+   ['720p actually downsizes 960×800 input',()=>runSyntheticTest(largeStream,{mime:getMime('webm',false),duration:900,res:'720'})],
+   ['Simulated 1-second preparation countdown',()=>runSyntheticTest(stream,{mime,delay:1000,duration:650})],
+   ['Pause / resume',()=>runSyntheticTest(stream,{mime,duration:950,pause:350})],
+   ['Save path (Blob and object URL)',async()=>{const r=await runSyntheticTest(stream,{mime,duration:600});const url=URL.createObjectURL(r.blob);if(!url.startsWith('blob:'))throw Error('Invalid save URL');URL.revokeObjectURL(url);return r;}]
+  ];
+  const nativeMp4=getMime('mp4',stream.getAudioTracks().length>0);
+  if(nativeMp4.startsWith('video/mp4'))tests.push(['Native MP4 output',()=>runSyntheticTest(stream,{mime:nativeMp4,duration:900})]);
+  for(const [title,work] of tests){
+   try{const r=await work();testLog(`PASS  ${title} — ${r.metadata.w}×${r.metadata.h}, ${fmtBytes(r.blob.size)}`);successes++;}
+   catch(e){testLog(`FAIL  ${title} — ${e.message}`);}
+  }
+  testLog(`Result: ${successes}/${tests.length} passed. System screen picker and real disk permission require a manual test.`);
+  status(`Self-tests complete: ${successes}/${tests.length} passed. See the test log.`);
+ }catch(e){testLog('Self-tests could not run: '+e.message);status('Self-tests failed: '+e.message);}
+ finally{clearInterval(interval);clearInterval(largeTimer);for(const t of largeStream.getTracks())try{t.stop();}catch(e){}for(const t of videoStream.getTracks())try{t.stop();}catch(e){}if(ac)try{await ac.close();}catch(e){}state.isTesting=false;updateControls();}
+});
+window.addEventListener('beforeunload',e=>{if(isLocked()){e.preventDefault();e.returnValue='';}});
+UI.sourceVideo.addEventListener('resize',()=>{const s=screenSize();UI.sourceDims.textContent=`${s.w} × ${s.h}`;redrawSelection();drawPreview();});
+UI.playback.addEventListener('loadedmetadata',()=>{{const duration=(Number.isFinite(UI.playback.duration)&&UI.playback.duration>0)?UI.playback.duration:state.durationHint;if(duration>0){UI.trimFrom.value='0';UI.trimTo.value=duration.toFixed(1);}}});
+updateSaveMode();modeChange();updateControls();
+})();
+
+</script>
+</body></html>
