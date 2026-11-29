@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<title>KwikCapture 3.0 — Portable Local Recorder</title>
+<title>Reliability candidate 3.1.1 | KwikCapture 3.1 Timer Preview — Portable Local Recorder</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;--bg:#0a1322;--card:#17243a;--line:#344965;--ink:#f2f6ff;--muted:#b5c6df;--blue:#76b7ff;--green:#86e8be;--yellow:#ffcf82;--red:#ff949b}
 *{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#213753,var(--bg) 53%);margin:0;padding:22px 15px 60px;color:var(--ink)}main{max-width:1100px;margin:auto}
@@ -20,7 +20,8 @@ button{font:600 .91rem system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}@media(max-width:560px){body{padding:12px 9px 38px}.panel{padding:14px}.grid,.modepick{grid-template-columns:1fr}}
 </style>
 </head><body><main>
-<header><div class="logo" aria-hidden="true">●</div><div><h1>KwikCapture <span class="pill">3.0</span></h1><p class="sub">Clean local recordings · No upload · Single portable HTML file</p></div></header>
+<section class="panel"><h2>KwikCapture 3.1.1 reliability candidate</h2><p class="note">Separate test build. Preserves the 3.1 timer behavior and improves stop/disk-save status handling. Run a short real recording and verify audio/video before relying on a long session. Sleep, shutdown, or a browser crash can still interrupt recording.</p></section>
+<header><div class="logo" aria-hidden="true">●</div><div><h1>KwikCapture <span class="pill">3.1 TIMER PREVIEW</span></h1><p class="sub">Clean local recordings · No upload · Single portable HTML file</p></div></header>
 <section class="panel">
 <h2>1. Configure the capture</h2>
 <div class="modepick" role="radiogroup" aria-label="Capture mode">
@@ -34,6 +35,15 @@ button{font:600 .91rem system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 
  <div class="field"><label for="delay">Preparation countdown</label><select id="delay"><option value="0">None</option><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option></select></div>
  <div class="field"><label for="recordingName">Recording name</label><input id="recordingName" maxlength="72" value="KwikCapture" placeholder="Meeting or project"></div>
  <div class="field"><label for="savingMode">Save method</label><select id="savingMode"><option value="memory" selected>Save at end (memory)</option><option value="disk">Save chunks to disk (recommended for long videos)</option></select></div>
+</div>
+<div class="tool" style="margin:12px 0">
+<label class="choice"><input type="checkbox" id="autoStopEnabled"> <strong>Stop automatically and save</strong></label>
+<div class="row" style="margin-top:10px">
+<div class="field narrow"><label for="autoStopMinutes">Minutes</label><input id="autoStopMinutes" type="number" min="0" max="1440" step="1" value="30"></div>
+<div class="field narrow"><label for="autoStopSeconds">Seconds</label><input id="autoStopSeconds" type="number" min="0" max="59" step="1" value="0"></div>
+</div>
+<p class="note">Timer starts when recording actually begins, after the preparation countdown. It keeps counting during Pause. Keep the laptop awake and this tab open. Sleeping or suspended browsers can delay the stop. For reliable long recordings, choose Save chunks to disk and select a file before starting. Otherwise an automatic download is requested; browser download prompts may still need your attention. The Save recording button remains available as a fallback.</p>
+<div id="timerStatus" role="status" class="small muted">Automatic stop is off.</div>
 </div>
 <div class="row"><label class="choice"><input type="checkbox" id="cursorHide"> Request hidden cursor (browser support varies)</label><label class="choice"><input type="checkbox" id="cleanReminder" checked> Remind me to hide playback controls</label></div>
 <div class="buttons"><button class="primary" id="choose">Choose tab, window, or screen</button><button id="chooseFile" class="ghost hidden">Choose output file…</button><span id="fileLabel" class="note"></span></div>
@@ -75,11 +85,12 @@ button{font:600 .91rem system-ui,-apple-system,Segoe UI,sans-serif;padding:10px 
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const UI={};for(const id of ['choose','chooseFile','fileLabel','quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder','sourcePanel','sourceFrame','sourceVideo','sourceDims','selectLayer','cropBox','outputCanvas','outDims','previewMeta','dragHelp','cropControls','aspect','resetCrop','saveCrop','loadCrop','cropDims','analyze','applyBorders','borderInfo','audioInfo','audioBar','meterValue','audioWarning','testSource','start','pause','stop','save','elapsed','stateDot','stateText','engine','sizeStatus','status','healthList','playbackWrap','playback','trimFrom','trimTo','previewTrim','makeTrim','saveTrim','trimStatus','formatMessage','copyCommand','downloadBat','runTests','testLog'])UI[id]=$(id);
+const UI={};for(const id of ['autoStopEnabled','autoStopMinutes','autoStopSeconds','timerStatus','choose','chooseFile','fileLabel','quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder','sourcePanel','sourceFrame','sourceVideo','sourceDims','selectLayer','cropBox','outputCanvas','outDims','previewMeta','dragHelp','cropControls','aspect','resetCrop','saveCrop','loadCrop','cropDims','analyze','applyBorders','borderInfo','audioInfo','audioBar','meterValue','audioWarning','testSource','start','pause','stop','save','elapsed','stateDot','stateText','engine','sizeStatus','status','healthList','playbackWrap','playback','trimFrom','trimTo','previewTrim','makeTrim','saveTrim','trimStatus','formatMessage','copyCommand','downloadBat','runTests','testLog'])UI[id]=$(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmtTime=ms=>{const s=Math.floor(Math.max(0,ms)/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');};
 const mode=()=>document.querySelector('input[name="mode"]:checked').value;
 const state={phase:'idle',source:null,region:{x:0,y:0,w:1,h:1},suggestion:null,preset:null,sourceVideoReady:false,output:null,recorder:null,recordStream:null,recordCleanup:null,writer:null,writerQueue:Promise.resolve(),writerError:null,writerBytes:0,writerFile:null,lastSavedName:null,fileHandle:null,result:null,resultUrl:null,trimmed:null,trimmedUrl:null,trimBusy:false,durationHint:0,mime:'',extension:'webm',chunks:[],began:0,elapsed:0,clock:0,drawLoop:0,meterTimer:0,healthTimer:0,countdownTimer:0,lastChunkTime:0,lastByteCount:0,audioContext:null,analyser:null,audioNodes:[],audioLevel:0,lastAudioAt:0,lastWarning:'',canHideCursor:false,processorUsed:false,isTesting:false};
+state.autoStopDeadline=0;state.autoSaveRequested=false;state.finalizing=false;state.diskCommitted=false;
 const PRESET_KEY='kwikcapture3-crop-v1';
 function status(x){UI.status.textContent=x;}
 function warn(x){state.lastWarning=x;status(x);}
@@ -103,9 +114,9 @@ function updateControls(){
  UI.save.disabled=!state.result||state.trimBusy;
  UI.pause.textContent=state.phase==='paused'?'Resume':'Pause';
  UI.stop.textContent=state.phase==='countdown'?'Cancel countdown':'Stop & prepare';
- UI.stateText.textContent=({idle:'Idle',ready:'Ready',countdown:'Preparing',recording:'Recording',paused:'Paused',finalizing:'Finalizing',done:'Ready to save',testing:'Testing',preparing:'Preparing'}[state.phase]||state.phase);
+ UI.stateText.textContent=({idle:'Idle',ready:'Ready',countdown:'Preparing',recording:'Recording',paused:'Paused',finalizing:'Finalizing',done:state.result?'Ready to save':(state.diskCommitted?'Saved to disk':'No recording saved'),testing:'Testing',preparing:'Preparing'}[state.phase]||state.phase);
  UI.stateDot.classList.toggle('live',state.phase==='recording');
- for(const id of ['quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder'])UI[id].disabled=locked;
+ for(const id of ['quality','resolution','format','delay','recordingName','savingMode','cursorHide','cleanReminder','autoStopEnabled','autoStopMinutes','autoStopSeconds'])UI[id].disabled=locked;
  document.querySelectorAll('input[name="mode"]').forEach(el=>el.disabled=locked);
  const hasRegion=hasSource&&mode()==='region';
  UI.aspect.disabled=locked||!hasRegion;
@@ -366,13 +377,32 @@ UI.chooseFile.addEventListener('click',async()=>{
  }catch(e){if(e.name!=='AbortError')warn('Could not select destination: '+e.message);}
 });
 UI.format.addEventListener('change',()=>{if(state.fileHandle){state.fileHandle=null;updateSaveMode();}const active=activeMime();if(active.fallback)warn('Native MP4 encoding unavailable here. This recording will use WebM; FFmpeg conversion remains available after saving.');});
-function clockTick(){UI.elapsed.textContent=fmtTime(state.elapsed+(state.phase==='recording'?performance.now()-state.began:0));}
+function timerDurationMs(){
+ if(!UI.autoStopEnabled.checked)return 0;
+ const m=Number(UI.autoStopMinutes.value),s=Number(UI.autoStopSeconds.value);
+ if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||s<0||s>59||m*60+s<1||m*60+s>86400)throw Error('Enter a timer from 1 second to 24 hours, using whole minutes and seconds (0-59).');
+ return (m*60+s)*1000;
+}
+function timerTick(now=Date.now()){
+ if(!state.autoStopDeadline)return;
+ const remaining=Math.max(0,state.autoStopDeadline-now);
+ UI.timerStatus.textContent='Automatic stop in '+fmtTime(Math.ceil(remaining/1000)*1000)+' (continues while paused).';
+ if(remaining===0&&isRecording()){
+  state.autoStopDeadline=0;state.autoSaveRequested=true;
+  UI.timerStatus.textContent='Timer finished. Finalizing recording before saving...';
+  stopRecording('Timer finished. Preparing the final recording; keep this page open.');
+ }
+}
+function clockTick(){UI.elapsed.textContent=fmtTime(state.elapsed+(state.phase==='recording'?performance.now()-state.began:0));timerTick();}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)timerTick();});
+window.addEventListener('focus',()=>timerTick());
 function startClock(){if(state.clock)clearInterval(state.clock);state.clock=setInterval(clockTick,250);clockTick();}
 function stopClock(){if(state.clock)clearInterval(state.clock);state.clock=0;clockTick();}
 function cancelCountdown(){if(state.countdownTimer)clearInterval(state.countdownTimer);state.countdownTimer=0;state.phase=state.source?'ready':'idle';updateControls();status('Countdown cancelled; source is still selected.');}
 async function countThenStart(){
  if(!state.source||state.phase!=='ready')return;
  if(UI.savingMode.value==='disk'&&!state.fileHandle){warn('Choose an output file first, or switch Save method to memory.');return;}
+ try{timerDurationMs();}catch(e){warn(e.message);return;}
  const seconds=Number(UI.delay.value);
  if(seconds<=0){await startRecording();return;}
  state.phase='countdown';updateControls();let remaining=seconds;
@@ -389,7 +419,8 @@ async function startRecording(){
  if(!state.source||state.phase!=='ready')return;
  clearResult();state.phase='preparing';updateControls();
  try{
-  state.writerError=null;state.writerBytes=0;state.writerQueue=Promise.resolve();
+  const timerMs=timerDurationMs();state.autoStopDeadline=0;state.autoSaveRequested=false;state.finalizing=false;
+  state.writerError=null;state.writerBytes=0;state.writerQueue=Promise.resolve();state.writerFile=null;state.diskCommitted=false;
   const format=activeMime();if(!format.mime)throw Error('This browser does not support a compatible video recording format.');
   state.mime=format.mime;state.extension=format.extension;
   if(UI.savingMode.value==='disk'){
@@ -423,20 +454,27 @@ async function startRecording(){
   state.recorder.addEventListener('error',event=>{warn('Encoder error: '+(event.error?.message||'Unknown'));if(isRecording())stopRecording('Encoder encountered an error.');});
   state.elapsed=0;state.durationHint=0;state.began=performance.now();state.lastChunkTime=performance.now();state.lastByteCount=0;UI.sizeStatus.textContent='0 KB';
   state.recorder.start(1000);
-  state.phase='recording';UI.engine.textContent=`${state.output.engine} · ${state.output.dims.w}×${state.output.dims.h} · ${state.extension.toUpperCase()}`;
+  state.phase='recording';state.autoStopDeadline=timerMs?Date.now()+timerMs:0;UI.timerStatus.textContent=timerMs?'Timer armed.':'Automatic stop is off.';UI.engine.textContent=`${state.output.engine} · ${state.output.dims.w}×${state.output.dims.h} · ${state.extension.toUpperCase()}`;
   startClock();updateControls();updateHealth();
   status(`Recording started. ${state.writer?'Saving chunks to your selected file.':'Keep this tab open until you save.'}${format.fallback?' MP4 was unavailable; using WebM.':''}`);
  }catch(e){
   try{await state.writer?.abort();}catch(_){}state.writer=null;
-  resetEngine();state.recorder=null;state.phase=state.source?'ready':'idle';updateControls();warn('Could not start recording: '+e.message);
+  state.autoStopDeadline=0;state.autoSaveRequested=false;resetEngine();state.recorder=null;state.phase=state.source?'ready':'idle';updateControls();warn('Could not start recording: '+e.message);
  }
+}
+function captureFinalDuration(){
+ if(state.phase==='recording')state.elapsed+=Math.max(0,performance.now()-state.began);
+ state.durationHint=state.elapsed/1000;
 }
 function stopRecording(message='Finishing recording; keep this page open.'){
  if(state.phase==='countdown'){cancelCountdown();return;}
  if(!state.recorder||!isRecording())return;
- if(state.phase==='recording')state.elapsed+=performance.now()-state.began;
- state.durationHint=state.elapsed/1000;state.phase='finalizing';stopClock();updateControls();status(message);
- try{if(state.recorder.state!=='inactive')state.recorder.stop();else finalizeRecording();}
+ captureFinalDuration();
+ state.autoStopDeadline=0;
+ state.phase='finalizing';stopClock();updateControls();status(message);
+ // Inactive can mean an encoder-error stop is queued, not that its final chunk arrived.
+ // The registered stop event is the only normal finalization trigger.
+ try{if(state.recorder.state!=='inactive')state.recorder.stop();}
  catch(e){warn('Stopping failed: '+e.message);finalizeRecording();}
 }
 UI.pause.addEventListener('click',()=>{
@@ -448,13 +486,17 @@ UI.pause.addEventListener('click',()=>{
  }catch(e){warn('Could not pause or resume: '+e.message);}
 });
 async function finalizeRecording(){
- if(state.phase==='done')return;
+ if(state.phase==='done'||state.finalizing)return;
+ state.finalizing=true;state.autoStopDeadline=0;
+ // A MediaRecorder can stop itself when tracks end or the encoder errors.
+ // Account for the final active interval even when Stop was never clicked.
+ if(isRecording())captureFinalDuration();
  state.phase='finalizing';stopClock();updateControls();
  try{
   if(state.writer){
    await state.writerQueue;
    if(state.writerError)throw state.writerError;
-   await state.writer.close();state.writer=null;
+   await state.writer.close();state.writer=null;state.diskCommitted=true;
    state.result=await state.fileHandle.getFile();
   }else{
    state.result=new Blob(state.chunks,{type:state.mime||'video/webm'});
@@ -467,12 +509,30 @@ async function finalizeRecording(){
   UI.formatMessage.textContent=state.extension==='mp4'?'Native MP4 recording succeeded. You can save an MP4 copy using Save recording.':'Recording is WebM. Save it first; you may convert it to MP4 locally with FFmpeg using the optional instructions below.';
   const stored=UI.savingMode.value==='disk';
   status(`Recording complete: ${fmtBytes(state.result.size)} (${state.extension.toUpperCase()}). ${stored?`Already written to ${state.writerFile}.`: 'Review it and click Save recording.'}`);
+  if(state.autoSaveRequested){
+   state.autoSaveRequested=false;
+   if(stored){UI.timerStatus.textContent='Timer complete. Recording saved to '+state.writerFile+'.';}
+   else{
+    try{
+     const filename=basename(state.extension);state.lastSavedName=filename;downloadBlob(state.result,filename);
+     UI.timerStatus.textContent='Timer complete. Automatic download requested. Check Downloads; use Save recording if the browser blocks it.';
+     status('Recording finalized. Automatic download requested; verify it in Downloads. If blocked, click Save recording.');
+    }catch(e){UI.timerStatus.textContent='Automatic download failed. Use Save recording.';status('Recording is ready. Automatic download failed: '+e.message+'. Click Save recording.');}
+   }
+  }else UI.timerStatus.textContent='Recording stopped. Automatic timer is no longer running.';
  }catch(e){
-  status('Could not finalize recording: '+e.message+(state.writerFile?' Check the output file for any partial recording.':''));
+  state.autoSaveRequested=false;
+  if(state.diskCommitted){
+   UI.timerStatus.textContent='File saved to disk; in-app review unavailable. No duplicate download requested.';
+   status('Saved to '+state.writerFile+', but the in-app preview could not be prepared: '+e.message+'. Open the saved file and verify picture and audio.');
+  }else{
+   UI.timerStatus.textContent='Recording could not be finalized. No automatic download was requested.';
+   status('Could not finalize recording: '+e.message+(state.writerFile?' The disk save did not complete; do not assume the selected file contains this recording.':''));
+  }
   if(state.writer)try{await state.writer.abort();}catch(_){}
   state.writer=null;state.result=null;
  }finally{
-  state.writer=null;state.chunks=[];resetEngine();disposeSource();state.recorder=null;state.phase='done';updateControls();
+  state.writer=null;state.chunks=[];resetEngine();disposeSource();state.recorder=null;state.finalizing=false;state.phase='done';updateControls();
  }
 }
 function downloadBlob(blob,filename){
@@ -615,7 +675,7 @@ async function runSyntheticTest(stream,options){
 }
 UI.runTests.addEventListener('click',async()=>{
  if(isLocked()||state.isTesting)return;
- state.isTesting=true;updateControls();UI.testLog.classList.remove('hidden');UI.testLog.textContent='KwikCapture 3.0 self-test, using generated video and audio only\n';
+ state.isTesting=true;updateControls();UI.testLog.classList.remove('hidden');UI.testLog.textContent='KwikCapture 3.1 Timer Preview self-test, using generated video and audio only\n';
  const cv=document.createElement('canvas');cv.width=640;cv.height=360;const cx=cv.getContext('2d');let count=0;
  const paint=()=>{cx.fillStyle='#14233c';cx.fillRect(0,0,640,360);cx.fillStyle='#79ceeb';cx.fillRect((count++*7)%500,50,125,200);cx.fillStyle='#fcd37b';cx.fillRect(95,110,120,80);};paint();const interval=setInterval(paint,33);
  const large=document.createElement('canvas');large.width=960;large.height=800;const lc=large.getContext('2d');let largeTick=0;
